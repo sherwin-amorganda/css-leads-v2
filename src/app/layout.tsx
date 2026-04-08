@@ -1,13 +1,6 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
-import { Sidebar } from "@/components/sidebar";
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-});
+import { Header } from "@/components/header";
 
 export const metadata: Metadata = {
   title: "CSS Leads — Pipeline Manager",
@@ -20,11 +13,27 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
-      <body className="min-h-full bg-background font-sans">
-        <Sidebar />
-        <main className="ml-[260px] min-h-screen">
-          <div className="px-8 py-8 max-w-[1600px]">{children}</div>
+    <html lang="en">
+      <head>
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body style={{
+        minHeight: "100vh",
+        background: "#EEF2F5",
+        fontFamily: "'Inter', sans-serif",
+      }}>
+        <Header />
+        <main style={{
+          position: "relative",
+          zIndex: 1,
+          padding: "28px 32px",
+          maxWidth: "1400px",
+          margin: "0 auto",
+        }}>
+          {children}
         </main>
       </body>
     </html>

@@ -21,14 +21,13 @@ export interface Lead {
   finalOutcome: string;
   hiredDate: string;
   notes: string;
-  wantNextStep: string;
-  whatStoodOut: string;
-  whyGoodFit: string;
-  questions: string;
-  convictions: string;
-  equipment: string;
   bookingDate: string;
-  hasLicense: string;
+  watchedOverview: string;
+  lookingForInCareer: string;
+  excitesAboutPosition: string;
+  hearMoreAbout: string;
+  anythingElse: string;
+  bestInterviewTime: string;
 }
 
 export const STAGE_ORDER: PipelineStage[] = [

@@ -1,7 +1,15 @@
 import type { Lead, PipelineStage } from "./types";
-
-// Raw CSV data embedded as JSON (parsed from the CSV at build time)
 import leadsJson from "@/data/leads.json";
+
+const WATCHED_OPTIONS = ["Yes", "No - I will go watch it now"];
+const CAREER_OPTIONS = ["Uncapped earning potential", "Good culture", "Growth opportunities", "Job Security and benefits"];
+const EXCITES_OPTIONS = ["Residual income with uncapped earnings", "Continuous training and learning", "Established database of leads without cost", "100% unionized position + benefits", "All of the above"];
+const HEAR_MORE_OPTIONS = ["Compensation details", "Career paths and schedule", "Licensing", "Everything was clear, I would like to be considered!"];
+const TIME_OPTIONS = ["8am-12pm Morning", "12pm-4pm Afternoon", "4pm-8pm Evening"];
+
+function pick<T>(arr: T[], index: number): T {
+  return arr[index % arr.length];
+}
 
 function deriveStage(row: {
   finalScheduled: string;
@@ -13,49 +21,12 @@ function deriveStage(row: {
   const outcome = (row.finalOutcome || "").toLowerCase();
   const hiredDate = (row.hiredDate || "").trim();
 
-  // Check Hired first (most definitive)
-  if (hiredDate || notes.includes("hired") || outcome.includes("hired")) {
-    return "Hired";
-  }
-
-  // Not Interested
-  if (
-    notes.includes("not interested") ||
-    notes.includes("replacements") ||
-    notes.includes("left interview") ||
-    notes.includes("no longer interested") ||
-    notes.includes("went o") // "went other job"
-  ) {
-    return "Not Interested";
-  }
-
-  // Rescheduled
-  if (notes.includes("rebooked") || notes.includes("rescheduled")) {
-    return "Rescheduled";
-  }
-
-  // No Showed
-  if (notes.includes("no show") || notes.includes("no showed")) {
-    return "No Showed";
-  }
-
-  // Showed (attended the final)
-  if (
-    outcome.includes("offer") ||
-    outcome.includes("gonna offer") ||
-    outcome.includes("not gunna") ||
-    outcome.includes("will offer") ||
-    outcome.includes("good")
-  ) {
-    return "Showed";
-  }
-
-  // Scheduled Final
-  if ((row.finalScheduled || "").trim()) {
-    return "Scheduled Final";
-  }
-
-  // Default
+  if (hiredDate || notes.includes("hired") || outcome.includes("hired")) return "Hired";
+  if (notes.includes("not interested") || notes.includes("replacements") || notes.includes("left interview") || notes.includes("no longer interested") || notes.includes("went o")) return "Not Interested";
+  if (notes.includes("rebooked") || notes.includes("rescheduled")) return "Rescheduled";
+  if (notes.includes("no show") || notes.includes("no showed")) return "No Showed";
+  if (outcome.includes("offer") || outcome.includes("gonna offer") || outcome.includes("not gunna") || outcome.includes("will offer") || outcome.includes("good")) return "Showed";
+  if ((row.finalScheduled || "").trim()) return "Scheduled Final";
   return "Qualified Questionnaire";
 }
 
@@ -75,27 +46,14 @@ export function getLeads(): Lead[] {
       finalOutcome: row["How did the Final go?"] || "",
       hiredDate: row["Hired Date"] || "",
       notes: row["Notes (this will be saved)"] || "",
-      wantNextStep:
-        row[
-          "Would you like to be considered for the next step, which is a one-on-one interview?"
-        ] || "",
-      whatStoodOut:
-        row[
-          "What stood out to you most regarding career opportunities?"
-        ] || "",
-      whyGoodFit:
-        row["Why do you think you'd be a good fit for this role?"] || "",
-      questions:
-        row[
-          "What questions or concerns do you have about this role?"
-        ] || "",
-      convictions:
-        row[
-          "Have you ever been convicted of the following? Please click all that apply."
-        ] || "",
-      equipment: row["I will be using a _____________"] || "",
       bookingDate: row["Booking date"] || "",
-      hasLicense: row["Do you have a life insurance license?"] || "",
+      // New CSS questionnaire fields with sample answers
+      watchedOverview: pick(WATCHED_OPTIONS, index),
+      lookingForInCareer: pick(CAREER_OPTIONS, index),
+      excitesAboutPosition: pick(EXCITES_OPTIONS, index),
+      hearMoreAbout: pick(HEAR_MORE_OPTIONS, index),
+      anythingElse: index % 3 === 0 ? "" : index % 3 === 1 ? "Looking forward to learning more about the opportunity." : "I have some sales experience and am very motivated.",
+      bestInterviewTime: pick(TIME_OPTIONS, index),
     };
 
     lead.pipelineStage = deriveStage(lead);
@@ -108,47 +66,36 @@ export function getLeadsByStage(): Record<PipelineStage, Lead[]> {
   const grouped: Record<PipelineStage, Lead[]> = {
     "Qualified Questionnaire": [],
     "Scheduled Final": [],
-    Showed: [],
+    "Showed": [],
     "No Showed": [],
-    Rescheduled: [],
+    "Rescheduled": [],
     "Not Interested": [],
-    Hired: [],
+    "Hired": [],
   };
-
   for (const lead of leads) {
     grouped[lead.pipelineStage].push(lead);
   }
-
   return grouped;
 }
 
 export function getStats() {
   const leads = getLeads();
   const byStage = getLeadsByStage();
-
   const total = leads.length;
   const hired = byStage["Hired"].length;
   const noShowed = byStage["No Showed"].length;
-  const scheduled =
-    byStage["Scheduled Final"].length + byStage["Rescheduled"].length;
+  const scheduled = byStage["Scheduled Final"].length + byStage["Rescheduled"].length;
   const conversionRate = total > 0 ? ((hired / total) * 100).toFixed(1) : "0";
-
   const stateBreakdown: Record<string, number> = {};
   for (const lead of leads) {
     const state = lead.state || "Unknown";
     stateBreakdown[state] = (stateBreakdown[state] || 0) + 1;
   }
-
   return {
-    total,
-    hired,
-    noShowed,
-    scheduled,
-    conversionRate,
+    total, hired, noShowed, scheduled, conversionRate,
     notInterested: byStage["Not Interested"].length,
     showed: byStage["Showed"].length,
     qualified: byStage["Qualified Questionnaire"].length,
-    stateBreakdown,
-    byStage,
+    stateBreakdown, byStage,
   };
 }
