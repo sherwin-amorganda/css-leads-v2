@@ -47,7 +47,7 @@ function DetailPanel({ lead, onClose }: { lead: Lead; onClose: () => void }) {
           {[
             { label: "Phone", value: lead.phone },
             { label: "Email", value: lead.email },
-            { label: "Province", value: lead.state },
+            { label: "State/Province", value: lead.state },
             { label: "Assigned To", value: lead.assignedTo },
             { label: "Source", value: lead.source },
             { label: "Created", value: lead.createdDate },
