@@ -47,7 +47,7 @@ function DetailPanel({ lead, onClose }: { lead: Lead; onClose: () => void }) {
           {[
             { label: "Phone", value: lead.phone },
             { label: "Email", value: lead.email },
-            { label: "Province", value: lead.state },
+            { label: "State/Province", value: lead.state },
             { label: "Assigned To", value: lead.assignedTo },
             { label: "Source", value: lead.source },
             { label: "Created", value: lead.createdDate },
@@ -206,7 +206,7 @@ export default function TablePage() {
               <th style={th} onClick={() => toggleSort("name")}>Name <SortIcon field="name" /></th>
               <th style={{ ...th, cursor: "default" }}>Phone</th>
               <th style={{ ...th, cursor: "default" }}>Email</th>
-              <th style={th} onClick={() => toggleSort("state")}>Province <SortIcon field="state" /></th>
+              <th style={th} onClick={() => toggleSort("state")}>State/Province <SortIcon field="state" /></th>
               <th style={th} onClick={() => toggleSort("pipelineStage")}>Stage <SortIcon field="pipelineStage" /></th>
               <th style={{ ...th, cursor: "default" }}>Finals Scheduled</th>
               <th style={th} onClick={() => toggleSort("createdDate")}>Created <SortIcon field="createdDate" /></th>
