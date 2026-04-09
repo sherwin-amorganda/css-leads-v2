@@ -1,68 +1,91 @@
+import { supabase } from "./supabase";
 import type { Lead, PipelineStage } from "./types";
-import leadsJson from "@/data/leads.json";
 
-const WATCHED_OPTIONS = ["Yes", "No - I will go watch it now"];
-const CAREER_OPTIONS = ["Uncapped earning potential", "Good culture", "Growth opportunities", "Job Security and benefits"];
-const EXCITES_OPTIONS = ["Residual income with uncapped earnings", "Continuous training and learning", "Established database of leads without cost", "100% unionized position + benefits", "All of the above"];
-const HEAR_MORE_OPTIONS = ["Compensation details", "Career paths and schedule", "Licensing", "Everything was clear, I would like to be considered!"];
-const TIME_OPTIONS = ["8am-12pm Morning", "12pm-4pm Afternoon", "4pm-8pm Evening"];
-
-function pick<T>(arr: T[], index: number): T {
-  return arr[index % arr.length];
+interface CssLeadRow {
+  id: string;
+  ghl_contact_id: string | null;
+  first_name: string;
+  last_name: string;
+  phone: string | null;
+  email: string | null;
+  state: string | null;
+  city: string | null;
+  assigned_to: string | null;
+  assigned_client_id: string | null;
+  assignment_status: string | null;
+  assigned_at: string | null;
+  pipeline_stage: string | null;
+  finals_scheduled: string | null;
+  booking_date: string | null;
+  notes: string | null;
+  q_watched_overview: string | null;
+  q_looking_for: string | null;
+  q_excites_most: string | null;
+  q_hear_more_about: string | null;
+  q_anything_else: string | null;
+  best_interview_time: string | null;
+  unassigned_reason: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
-function deriveStage(row: {
-  finalScheduled: string;
-  hiredDate: string;
-  notes: string;
-  finalOutcome: string;
-}): PipelineStage {
-  const notes = (row.notes || "").toLowerCase();
-  const outcome = (row.finalOutcome || "").toLowerCase();
-  const hiredDate = (row.hiredDate || "").trim();
+const VALID_STAGES: PipelineStage[] = [
+  "Qualified Questionnaire",
+  "Scheduled Final",
+  "Showed",
+  "No Showed",
+  "Rescheduled",
+  "Not Interested",
+  "Hired",
+];
 
-  if (hiredDate || notes.includes("hired") || outcome.includes("hired")) return "Hired";
-  if (notes.includes("not interested") || notes.includes("replacements") || notes.includes("left interview") || notes.includes("no longer interested") || notes.includes("went o")) return "Not Interested";
-  if (notes.includes("rebooked") || notes.includes("rescheduled")) return "Rescheduled";
-  if (notes.includes("no show") || notes.includes("no showed")) return "No Showed";
-  if (outcome.includes("offer") || outcome.includes("gonna offer") || outcome.includes("not gunna") || outcome.includes("will offer") || outcome.includes("good")) return "Showed";
-  if ((row.finalScheduled || "").trim()) return "Scheduled Final";
-  return "Qualified Questionnaire";
+function mapRow(row: CssLeadRow): Lead {
+  const rawStage = row.pipeline_stage || "";
+  const pipelineStage: PipelineStage = VALID_STAGES.includes(rawStage as PipelineStage)
+    ? (rawStage as PipelineStage)
+    : "Qualified Questionnaire";
+
+  return {
+    id: row.id,
+    name: [row.first_name, row.last_name].filter(Boolean).join(" "),
+    phone: row.phone || "",
+    email: row.email || "",
+    state: row.state || "",
+    city: row.city || "",
+    createdDate: row.created_at || "",
+    assignedTo: row.assigned_to || "",
+    pipelineStage,
+    finalScheduled: row.finals_scheduled || "",
+    bookingDate: row.booking_date || "",
+    notes: row.notes || "",
+    watchedOverview: row.q_watched_overview || "",
+    lookingForInCareer: row.q_looking_for || "",
+    excitesAboutPosition: row.q_excites_most || "",
+    hearMoreAbout: row.q_hear_more_about || "",
+    anythingElse: row.q_anything_else || "",
+    bestInterviewTime: row.best_interview_time || "",
+    source: "",
+    finalOutcome: "",
+    hiredDate: "",
+  };
 }
 
-export function getLeads(): Lead[] {
-  return (leadsJson as Record<string, string>[]).map((row, index) => {
-    const lead: Lead = {
-      id: index + 1,
-      createdDate: row["Created Date"] || "",
-      name: (row["Name"] || "").trim(),
-      phone: row["Phone Number"] || "",
-      email: row["Email"] || "",
-      state: row["State"] || "",
-      finalScheduled: row["Final Scheduled"] || "",
-      pipelineStage: "Qualified Questionnaire",
-      source: row["Source"] || "",
-      assignedTo: row["Assigned To"] || "",
-      finalOutcome: row["How did the Final go?"] || "",
-      hiredDate: row["Hired Date"] || "",
-      notes: row["Notes (this will be saved)"] || "",
-      bookingDate: row["Booking date"] || "",
-      // New CSS questionnaire fields with sample answers
-      watchedOverview: pick(WATCHED_OPTIONS, index),
-      lookingForInCareer: pick(CAREER_OPTIONS, index),
-      excitesAboutPosition: pick(EXCITES_OPTIONS, index),
-      hearMoreAbout: pick(HEAR_MORE_OPTIONS, index),
-      anythingElse: index % 3 === 0 ? "" : index % 3 === 1 ? "Looking forward to learning more about the opportunity." : "I have some sales experience and am very motivated.",
-      bestInterviewTime: pick(TIME_OPTIONS, index),
-    };
+export async function getLeads(): Promise<Lead[]> {
+  const { data, error } = await supabase
+    .from("css_leads")
+    .select("*")
+    .order("created_at", { ascending: false });
 
-    lead.pipelineStage = deriveStage(lead);
-    return lead;
-  });
+  if (error) {
+    console.error("Error fetching leads:", error);
+    return [];
+  }
+
+  return (data as CssLeadRow[] || []).map(mapRow);
 }
 
-export function getLeadsByStage(): Record<PipelineStage, Lead[]> {
-  const leads = getLeads();
+export async function getLeadsByStage(): Promise<Record<PipelineStage, Lead[]>> {
+  const leads = await getLeads();
   const grouped: Record<PipelineStage, Lead[]> = {
     "Qualified Questionnaire": [],
     "Scheduled Final": [],
@@ -78,9 +101,9 @@ export function getLeadsByStage(): Record<PipelineStage, Lead[]> {
   return grouped;
 }
 
-export function getStats() {
-  const leads = getLeads();
-  const byStage = getLeadsByStage();
+export async function getStats() {
+  const leads = await getLeads();
+  const byStage = await getLeadsByStage();
   const total = leads.length;
   const hired = byStage["Hired"].length;
   const noShowed = byStage["No Showed"].length;

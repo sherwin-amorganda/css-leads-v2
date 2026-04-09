@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { getLeadsByStage } from "@/lib/data";
 import { Lead, STAGE_ORDER, type PipelineStage } from "@/lib/types";
 
@@ -100,9 +100,35 @@ function DetailPanel({ lead, onClose }: { lead: Lead; onClose: () => void }) {
   );
 }
 
+const emptyByStage: Record<PipelineStage, Lead[]> = {
+  "Qualified Questionnaire": [],
+  "Scheduled Final": [],
+  "Showed": [],
+  "No Showed": [],
+  "Rescheduled": [],
+  "Not Interested": [],
+  "Hired": [],
+};
+
 export default function KanbanPage() {
-  const byStage = getLeadsByStage();
+  const [byStage, setByStage] = useState<Record<PipelineStage, Lead[]>>(emptyByStage);
+  const [loading, setLoading] = useState(true);
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+
+  useEffect(() => {
+    getLeadsByStage().then((data) => {
+      setByStage(data);
+      setLoading(false);
+    });
+  }, []);
+
+  if (loading) {
+    return (
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "calc(100vh - 100px)", color: "#8AA0B0", fontSize: "14px" }}>
+        Loading pipeline...
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "calc(100vh - 100px)" }}>

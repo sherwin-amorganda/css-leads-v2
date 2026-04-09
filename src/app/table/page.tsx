@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { getLeads } from "@/lib/data";
 import { Lead, STAGE_ORDER, type PipelineStage } from "@/lib/types";
 
@@ -98,17 +98,25 @@ function DetailPanel({ lead, onClose }: { lead: Lead; onClose: () => void }) {
 }
 
 export default function TablePage() {
-  const allLeads = getLeads();
+  const [allLeads, setAllLeads] = useState<Lead[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [stageFilter, setStageFilter] = useState<string>("all");
   const [sortField, setSortField] = useState<SortField>("createdDate");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
-  const [leadStages, setLeadStages] = useState<Record<number, PipelineStage>>({});
-  const [leadNotes, setLeadNotes] = useState<Record<number, string>>({});
-  const [editingNote, setEditingNote] = useState<number | null>(null);
+  const [leadStages, setLeadStages] = useState<Record<string, PipelineStage>>({});
+  const [leadNotes, setLeadNotes] = useState<Record<string, string>>({});
+  const [editingNote, setEditingNote] = useState<string | null>(null);
   const [tempNote, setTempNote] = useState("");
-  const [hoveredRow, setHoveredRow] = useState<number | null>(null);
+  const [hoveredRow, setHoveredRow] = useState<string | null>(null);
+
+  useEffect(() => {
+    getLeads().then((leads) => {
+      setAllLeads(leads);
+      setLoading(false);
+    });
+  }, []);
 
   function getStage(lead: Lead): PipelineStage {
     return leadStages[lead.id] ?? lead.pipelineStage;
@@ -169,6 +177,14 @@ export default function TablePage() {
     borderBottom: "1px solid #EEF2F5",
     whiteSpace: "nowrap",
   };
+
+  if (loading) {
+    return (
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "calc(100vh - 100px)", color: "#8AA0B0", fontSize: "14px" }}>
+        Loading questionnaires...
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "calc(100vh - 100px)" }}>

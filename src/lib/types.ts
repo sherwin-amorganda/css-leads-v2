@@ -8,12 +8,13 @@ export type PipelineStage =
   | "Hired";
 
 export interface Lead {
-  id: number;
+  id: string;
   createdDate: string;
   name: string;
   phone: string;
   email: string;
   state: string;
+  city: string;
   finalScheduled: string;
   pipelineStage: PipelineStage;
   source: string;
@@ -28,6 +29,7 @@ export interface Lead {
   hearMoreAbout: string;
   anythingElse: string;
   bestInterviewTime: string;
+  [key: string]: string;
 }
 
 export const STAGE_ORDER: PipelineStage[] = [

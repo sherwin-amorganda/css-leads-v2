@@ -11,9 +11,9 @@ const STAGE_COLORS: Record<string, string> = {
   "Hired": "#008C87",
 };
 
-export default function DashboardPage() {
-  const stats = getStats();
-  const leads = getLeads();
+export default async function DashboardPage() {
+  const stats = await getStats();
+  const leads = await getLeads();
 
   const recentLeads = [...leads]
     .sort((a, b) =>
@@ -242,7 +242,7 @@ export default function DashboardPage() {
           color: "#1A2B3C",
           marginBottom: "4px",
         }}>
-          By Province
+          By State/Province
         </h3>
         <p style={{ fontSize: "12px", color: "#8AA0B0", marginBottom: "16px" }}>
           Geographic distribution
