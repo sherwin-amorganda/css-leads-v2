@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { getLeads } from "@/lib/data";
+import { supabase } from "@/lib/supabase";
 import { Lead, STAGE_ORDER, type PipelineStage } from "@/lib/types";
 
 type SortField = "name" | "createdDate" | "state" | "pipelineStage";
@@ -262,7 +263,7 @@ export default function TablePage() {
                   <td style={td}>
                     <select
                       value={stage}
-                      onChange={(e) => { if (e.target.value) setLeadStages((prev) => ({ ...prev, [lead.id]: e.target.value as PipelineStage })); }}
+                      onChange={(e) => { if (e.target.value) { const newStage = e.target.value as PipelineStage; setLeadStages((prev) => ({ ...prev, [lead.id]: newStage })); supabase.from('css_leads').update({ pipeline_stage: newStage }).eq('id', lead.id); } }}
                       style={{ fontSize: "11px", fontWeight: 700, padding: "4px 8px", borderRadius: "6px", border: `1px solid ${sc.color}40`, background: sc.bg, color: sc.color, cursor: "pointer", fontFamily: "inherit", outline: "none" }}
                     >
                       {STAGE_ORDER.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -282,7 +283,7 @@ export default function TablePage() {
                           autoFocus
                         />
                         <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
-                          <button onClick={() => { setLeadNotes((p) => ({ ...p, [lead.id]: tempNote })); setEditingNote(null); }} style={{ fontSize: "11px", padding: "3px 7px", borderRadius: "5px", border: "1px solid #38A169", background: "rgba(56,161,105,0.1)", color: "#38A169", cursor: "pointer", fontWeight: 700 }}>✓</button>
+                          <button onClick={() => { setLeadNotes((p) => ({ ...p, [lead.id]: tempNote })); setEditingNote(null); supabase.from('css_leads').update({ notes: tempNote }).eq('id', lead.id); }} style={{ fontSize: "11px", padding: "3px 7px", borderRadius: "5px", border: "1px solid #38A169", background: "rgba(56,161,105,0.1)", color: "#38A169", cursor: "pointer", fontWeight: 700 }}>✓</button>
                           <button onClick={() => setEditingNote(null)} style={{ fontSize: "11px", padding: "3px 7px", borderRadius: "5px", border: "1px solid #E53E3E", background: "rgba(229,62,62,0.1)", color: "#E53E3E", cursor: "pointer", fontWeight: 700 }}>✕</button>
                         </div>
                       </div>
